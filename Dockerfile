@@ -1,10 +1,10 @@
-ARG NGINX_VERSION=1.23.1
+ARG NGINX_VERSION=1.31.11
 ARG NGINX_RTMP_VERSION=1.2.2
-ARG FFMPEG_VERSION=5.1
+ARG FFMPEG_VERSION=9.1
 
 ##############################
 # Build the NGINX-build image.
-FROM alpine:3.16.1 as build-nginx
+FROM alpine:3.25.0 as build-nginx
 ARG NGINX_VERSION
 ARG NGINX_RTMP_VERSION
 ARG MAKEFLAGS="-j4"
@@ -58,7 +58,7 @@ RUN \
 
 ###############################
 # Build the FFmpeg-build image.
-FROM alpine:3.16.1 as build-ffmpeg
+FROM alpine:3.25.0 as build-ffmpeg
 ARG FFMPEG_VERSION
 ARG PREFIX=/usr/local
 ARG MAKEFLAGS="-j4"
@@ -67,6 +67,7 @@ ARG MAKEFLAGS="-j4"
 RUN apk add --no-cache \
   build-base \
   coreutils \
+  fdk-aac-dev \
   freetype-dev \
   lame-dev \
   libogg-dev \
@@ -76,6 +77,7 @@ RUN apk add --no-cache \
   libvorbis-dev \
   libwebp-dev \
   libtheora-dev \
+  nasm \
   openssl-dev \
   opus-dev \
   pkgconf \
@@ -86,13 +88,10 @@ RUN apk add --no-cache \
   x265-dev \
   yasm
 
-RUN echo http://dl-cdn.alpinelinux.org/alpine/edge/community >> /etc/apk/repositories
-RUN apk add --no-cache fdk-aac-dev
-
 WORKDIR /tmp
 
 # Get FFmpeg source.
-RUN wget http://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.gz && \
+RUN wget https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.gz && \
   tar zxf ffmpeg-${FFMPEG_VERSION}.tar.gz && \
   rm ffmpeg-${FFMPEG_VERSION}.tar.gz
 
@@ -115,7 +114,6 @@ RUN \
   --enable-libfdk-aac \
   --enable-libass \
   --enable-libwebp \
-  --enable-postproc \
   --enable-libfreetype \
   --enable-openssl \
   --disable-debug \
@@ -131,7 +129,7 @@ RUN rm -rf /var/cache/* /tmp/*
 
 ##########################
 # Build the release image.
-FROM alpine:3.16.1
+FROM alpine:3.25.0
 LABEL MAINTAINER Alfred Gutierrez <alf.g.jr@gmail.com>
 
 # Set default ports.
@@ -145,13 +143,16 @@ RUN apk add --no-cache \
   openssl \
   pcre \
   lame \
+  lame-libs \
   libogg \
   curl \
   libass \
   libvpx \
   libvorbis \
   libwebp \
+  libwebpmux \
   libtheora \
+  libxcb \
   opus \
   rtmpdump \
   x264-dev \
